@@ -1,4 +1,5 @@
 resource "docker_container" "portainer" {
+    provider = docker.target
     name = var.portainer_container_name
     image = var.portainer_image_name
     network_mode = var.portainer_network_mode

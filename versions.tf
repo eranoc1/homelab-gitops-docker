@@ -1,6 +1,7 @@
-# Single source of truth for the Docker provider.
-# Child modules declare only the provider source (required by Terraform for
-# non-hashicorp providers) and inherit this version pin and configuration.
+# Single source of truth for the Docker provider version and Docker hosts.
+# Each Docker host is an aliased provider. Modules receive one through
+# `providers = { docker.target = docker.<alias> }` in main.tf.
+# To add a host, add another aliased provider block here.
 terraform {
   required_version = ">= 1.0"
 
@@ -13,5 +14,6 @@ terraform {
 }
 
 provider "docker" {
-  host = "unix:///var/run/docker.sock"
+  alias = "homelab"
+  host  = "unix:///var/run/docker.sock"
 }

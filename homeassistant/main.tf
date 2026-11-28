@@ -1,4 +1,5 @@
 resource "docker_container" "homeassistant" {
+    provider = docker.target
     name = var.homeassistant_container_name
     image = var.homeassistant_image_name
     network_mode = var.homeassistant_network_mode

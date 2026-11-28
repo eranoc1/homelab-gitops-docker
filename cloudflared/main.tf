@@ -1,4 +1,5 @@
 resource "docker_container" "cloudflared" {
+    provider = docker.target
   name  = var.container_name 
   image = var.image_name
   network_mode = var.network_mode

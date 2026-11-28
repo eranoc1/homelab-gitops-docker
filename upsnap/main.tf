@@ -1,4 +1,5 @@
 resource "docker_container" "upsnap" {
+    provider = docker.target
     name = var.upsnap_container_name
     image = var.upsnap_image_name
     network_mode = var.upsnap_network_mode

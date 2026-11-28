@@ -1,4 +1,5 @@
 resource "docker_container" "transmission" {
+    provider = docker.target
     name = var.transmission_container_name
     image = var.transmission_image_name
     network_mode = var.transmission_network_mode
