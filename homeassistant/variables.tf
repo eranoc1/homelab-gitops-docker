@@ -1,7 +1,7 @@
 variable "homeassistant_image_name" {
   description = "The Docker image to use"
   type        = string
-  default     = "ghcr.io/home-assistant/home-assistant:2026.1"
+  default     = "ghcr.io/home-assistant/home-assistant@sha256:c9919da0a62f34530d1c640e15c4ec145e86360e22c30d6c55fb59304824f6b6" #2026.12.0
 }
 
 variable "homeassistant_container_name" {
