@@ -1,7 +1,7 @@
 variable "plex_image_name" {
   description = "The Docker image to use"
   type        = string
-  default     = "lscr.io/linuxserver/plex@sha256:7f9a1d574958fc2f177c14ca190d4b811a58c274477f5bae8fb44ee676fb96bf" #1.43.3
+  default     = "lscr.io/linuxserver/plex@sha256:1e9b3d440cae2c514a0d59d75171d49596f2da40acb013a1dd364155b8060574" #1.43.6
   
 }
 
