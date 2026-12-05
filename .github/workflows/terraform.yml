@@ -51,19 +51,52 @@ on:
 permissions:
   contents: read
 
+# The workflow is split into three jobs that run in order: init -> plan -> apply.
+# Every job starts with a fresh checkout, so each job that runs Terraform repeats
+# the setup and "terraform init". State is stored outside the checkout
+# (see the backend block in main.tf), so all jobs share the same state.
+
 jobs:
-  terraform:
-    name: 'Terraform'
+  init:
+    name: 'Terraform Init'
     runs-on: [self-hosted, linux, ARM64, homelab]
     #environment: production # Not available in GitHub free plan private repository
 
-    # Use the Bash shell regardless whether the GitHub Actions runner is ubuntu-latest, macos-latest, or windows-latest
     defaults:
       run:
         shell: bash
 
     steps:
     # Checkout the repository to the GitHub Actions runner
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    # When running on self-hosted GitHub Actions runners,
+    # NodeJS must be previously installed with the version specified in the action.yml.
+    - uses: actions/setup-node@v2
+      with:
+        node-version: '20'
+
+    # Install the latest version of Terraform CLI
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v3
+
+    # Initialize a new or existing Terraform working directory by creating initial files, loading any remote state, downloading modules, etc.
+    - name: Terraform Init
+      run: |
+        echo $PWD
+        terraform init
+
+  plan:
+    name: 'Terraform Plan'
+    needs: init
+    runs-on: [self-hosted, linux, ARM64, homelab]
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
     - name: Checkout
       uses: actions/checkout@v4
 
@@ -74,8 +107,8 @@ jobs:
       run: echo "\"${{ secrets.TRANSMISSION_PASSWORD }}\"" > .transmission_password
 
     - name: Replace var.tpassword in variables.tf
-      run: sed -i "s|var.tpassword|$(cat .transmission_password)|g" ./transmission/variables.tf 
-      
+      run: sed -i "s|var.tpassword|$(cat .transmission_password)|g" ./transmission/variables.tf
+
     - name: Set Terraform CLOUDFLARED_TOKEN environment variable
       run: echo "TF_VAR_cloudflared_token=${{ secrets.CLOUDFLARED_TOKEN }}" >> $GITHUB_ENV
 
@@ -83,100 +116,86 @@ jobs:
       run: echo "\"${{ secrets.CLOUDFLARED_TOKEN }}\"" >> .cloudflared_token
 
     - name: Replace cloudflared var.tunnel_token in main.tf
-      run: sed -i "s|var.tunnel_token|$(cat .cloudflared_token)|g" ./cloudflared/main.tf  
+      run: sed -i "s|var.tunnel_token|$(cat .cloudflared_token)|g" ./cloudflared/main.tf
 
     - name: Remove Terraform environment variable temp file .transmission_password
       run: rm .transmission_password
 
     - name: Remove Terraform environment variable temp file .cloudflared_token
       run: rm .cloudflared_token
-      
-    # - name: Verify variable (for debugging, remove in production)
-    #   run: echo "TF_VAR_transmission_password is set"      
 
-    # Symlink to Node.js binary
-    # - name: Symlink to Node.js binary
-    #   run: |        
-    #     if [ ! -L /usr/local/bin/node ]; then
-    #       sudo ln -s $HOME/externals/node20/bin/node /usr/local/bin/node || :
-    #     fi
-
-    # When running on self-hosted GitHub Actions runners,
-    # NodeJS must be previously installed with the version specified in the action.yml.
     - uses: actions/setup-node@v2
       with:
         node-version: '20'
 
-    # Install the latest version of Terraform CLI and configure the Terraform CLI configuration file with a Terraform Cloud user API token
     - name: Setup Terraform
       uses: hashicorp/setup-terraform@v3
-      ##with:
-      ##  cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
 
-    # cd to Terraform shared directory
-    - name: Change to Terraform shared directory
-      run: |
-        #cd shared
-        echo $PWD
-
-    # Initialize a new or existing Terraform working directory by creating initial files, loading any remote state, downloading modules, etc.
     - name: Terraform Init
       run: |
-        #cd shared
         echo $PWD
         terraform init
-    # Create a new group to allow the user to run Terraform commands with Docker provider
-    # - name: Create new group and add user
-    #   run: |
-    #     sudo groupadd -g 998 docker
-    #     sudo usermod -aG docker $(whoami)
-    #     newgrp
-        
-    # Checks that all Terraform configuration files adhere to a canonical format
-    # - name: Terraform Format
-    #   run: |
-    #     #cd shared
-    #     echo $PWD
-    #     terraform fmt -check
 
     # Generates an execution plan for Terraform
     - name: Terraform Plan
       run: |
-        #cd shared
         echo $PWD
         sudo /usr/bin/terraform plan -input=false | tee .tfplanout
 
-    - name: Remove existing container/s
-      #if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    - name: Remove plan output file
+      if: always()
+      run: rm -f .tfplanout
+
+  apply:
+    name: 'Terraform Apply'
+    needs: plan
+    runs-on: [self-hosted, linux, ARM64, homelab]
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Set Terraform TRANSMISSION_PASSWORD environment variable
+      run: echo "TF_VAR_transmission_password=\"${{ secrets.TRANSMISSION_PASSWORD }}\"" >> $GITHUB_ENV
+
+    - name: Set Terraform TRANSMISSION_PASSWORD environment variable temp file
+      run: echo "\"${{ secrets.TRANSMISSION_PASSWORD }}\"" > .transmission_password
+
+    - name: Replace var.tpassword in variables.tf
+      run: sed -i "s|var.tpassword|$(cat .transmission_password)|g" ./transmission/variables.tf
+
+    - name: Set Terraform CLOUDFLARED_TOKEN environment variable
+      run: echo "TF_VAR_cloudflared_token=${{ secrets.CLOUDFLARED_TOKEN }}" >> $GITHUB_ENV
+
+    - name: Set Terraform CLOUDFLARED_TOKEN environment variable temp file
+      run: echo "\"${{ secrets.CLOUDFLARED_TOKEN }}\"" >> .cloudflared_token
+
+    - name: Replace cloudflared var.tunnel_token in main.tf
+      run: sed -i "s|var.tunnel_token|$(cat .cloudflared_token)|g" ./cloudflared/main.tf
+
+    - name: Remove Terraform environment variable temp file .transmission_password
+      run: rm .transmission_password
+
+    - name: Remove Terraform environment variable temp file .cloudflared_token
+      run: rm .cloudflared_token
+
+    - uses: actions/setup-node@v2
+      with:
+        node-version: '20'
+
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v3
+
+    - name: Terraform Init
       run: |
-        sudo docker rm -f $(cat .tfplanout | grep "+" | grep "resource" | awk '{print $5}' | cut -d '"' -f 2) || true
+        echo $PWD
+        terraform init
 
-    # - name: Set TF_VAR_cloudflared_token
-    #   env:
-    #     CLOUDFLARED_TOKEN: ${{ secrets.CLOUDFLARED_TOKEN }}
-    #   run: echo "TF_VAR_cloudflared_token=${{ secrets.CLOUDFLARED_TOKEN }}" >> $GITHUB_ENV
-
-    # - name: Set TF_VAR_tunnel_token
-    #   env:
-    #     TUNNEL_TOKEN: ${{ secrets.TUNNEL_TOKEN }}
-    #   run: echo "TF_VAR_tunnel_token=${{ secrets.TUNNEL_TOKEN }}" >> $GITHUB_ENV
-        
-      # On push to "main", build or change infrastructure according to Terraform configuration files
-      # Note: It is recommended to set up a required "strict" status check in your repository for "Terraform Cloud". See the documentation on "strict" required status checks for more information: https://help.github.com/en/github/administering-a-repository/types-of-required-status-checks
+    # On push to "main", build or change infrastructure according to Terraform configuration files
     - name: Terraform Apply
-      # env:
-      #   TF_VAR_tunnel_token: ${{ secrets.TUNNEL_TOKEN }}
-      #if: github.ref == 'refs/heads/main' && github.event_name == 'push'
       run: |
-        #cd shared
-        #sudo /usr/bin/terraform apply -auto-approve -input=false || true
-        #export TF_VAR_tunnel_token=${{ secrets.TUNNEL_TOKEN }}
-        #sed -i 's|var\.tunnel_token|"'$tunnel_token'"|g' cloudflared/main.tf
-        ##cp ~/cfmain.tf cloudflared/main.tf
         sudo /usr/bin/terraform apply -auto-approve -input=false
-        
-
-    # - name: Restart GitHub Actions runner
-    #   if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    #   run: |
-    #     sudo docker restart ghrunner
