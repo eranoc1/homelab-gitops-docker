@@ -1,3 +1,7 @@
+backend "local" {
+  path = "/home/runner/terraform.tfstate"
+}
+
 module "cloudflared" {
   source = "./cloudflared"
 }
