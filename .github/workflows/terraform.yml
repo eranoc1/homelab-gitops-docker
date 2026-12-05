@@ -59,7 +59,7 @@ permissions:
 jobs:
   init:
     name: 'Terraform Init'
-    runs-on: [self-hosted, linux, ARM64, homelab]
+    runs-on: &homelab-runner [self-hosted, linux, ARM64, homelab]
     #environment: production # Not available in GitHub free plan private repository
 
     defaults:
@@ -116,7 +116,7 @@ jobs:
   plan:
     name: 'Terraform Plan'
     needs: init
-    runs-on: [self-hosted, linux, ARM64, homelab]
+    runs-on: *homelab-runner
 
     defaults:
       run:
@@ -175,7 +175,7 @@ jobs:
   apply:
     name: 'Terraform Apply'
     needs: plan
-    runs-on: [self-hosted, linux, ARM64, homelab]
+    runs-on: *homelab-runner
 
     defaults:
       run:
