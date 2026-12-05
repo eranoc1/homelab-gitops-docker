@@ -21,4 +21,4 @@ All services are defined and managed through version-controlled code to ensure r
 🚧 This project is a work in progress!
 
 - Documentation is not ready yet and may be updated as development continues.
-- [DRY](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself) has not yet been implemented for the Docker provider.
+- The Docker provider version is defined once in `versions.tf` at the repo root; each service module symlinks to it (`<module>/versions.tf -> ../versions.tf`). Bump the version there only.
