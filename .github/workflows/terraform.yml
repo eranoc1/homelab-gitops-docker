@@ -96,11 +96,6 @@ jobs:
       run:
         shell: bash
 
-    # Container names that the plan will create, passed to the apply job
-    # so it can remove existing containers before applying.
-    outputs:
-      containers: ${{ steps.containers.outputs.names }}
-
     steps:
     - name: Checkout
       uses: actions/checkout@v4
@@ -146,15 +141,6 @@ jobs:
       run: |
         echo $PWD
         sudo /usr/bin/terraform plan -input=false | tee .tfplanout
-
-    # Same extraction the old "Remove existing container/s" step used,
-    # joined into one line and exposed as a job output.
-    - name: Collect containers to replace
-      id: containers
-      run: |
-        names=$(cat .tfplanout | grep "+" | grep "resource" | awk '{print $5}' | cut -d '"' -f 2 | xargs || true)
-        echo "Containers to replace: ${names}"
-        echo "names=${names}" >> "$GITHUB_OUTPUT"
 
     - name: Remove plan output file
       if: always()
@@ -208,12 +194,6 @@ jobs:
       run: |
         echo $PWD
         terraform init
-
-    - name: Remove existing container/s
-      env:
-        CONTAINERS: ${{ needs.plan.outputs.containers }}
-      run: |
-        sudo docker rm -f $CONTAINERS || true
 
     # On push to "main", build or change infrastructure according to Terraform configuration files
     - name: Terraform Apply

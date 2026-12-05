@@ -1,6 +1,14 @@
+# Pulls the digest-pinned image and exposes its local image ID, so the
+# container's stored "image" value matches the config and is not replaced
+# on every run. keep_locally avoids deleting the image on destroy.
+resource "docker_image" "plex" {
+  name         = var.plex_image_name
+  keep_locally = true
+}
+
 resource "docker_container" "plex" {
     name = var.plex_container_name
-    image = var.plex_image_name
+    image = docker_image.plex.image_id
     network_mode = var.plex_network_mode
     restart = "unless-stopped"
     env = [
