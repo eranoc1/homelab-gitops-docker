@@ -1,5 +1,9 @@
-backend "local" {
-  path = "/home/runner/terraform.tfstate"
+terraform {
+  # State lives outside the checkout (bind-mounted into the runner container),
+  # so actions/checkout's "git clean -ffdx" no longer deletes it.
+  backend "local" {
+    path = "/home/runner/terraform.tfstate"
+  }
 }
 
 module "cloudflared" {
