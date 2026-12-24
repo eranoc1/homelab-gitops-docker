@@ -1,7 +1,7 @@
 variable "upsnap_image_name" {
   description = "The Docker image to use"
   type        = string
-  default     = "ghcr.io/seriousm4x/upsnap@sha256:e01e61ac6bfbf34a2003364e1499faf2da0fba0a485e0f4b31c49b6576b95e9d" #5.7.3
+  default     = "ghcr.io/seriousm4x/upsnap@sha256:a89dc32f05d30ac134c2e099d4e4b3ab5247cb36275e7cbd1297957ec1fbeeba" #5.7.7
 }
 
 variable "upsnap_container_name" {

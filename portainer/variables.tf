@@ -1,7 +1,7 @@
 variable "portainer_image_name" {
   description = "The Docker image to use"
   type        = string
-  default     = "portainer/portainer-ce@sha256:15f6680e9c3260154684343566df3c168956e352a8cca8a50bcd81ce31df0143" #2.45.4-alpine
+  default     = "portainer/portainer-ce@sha256:d6763f4fe52489f0610ef1dd43c445aa78d797f0fb65ca88a84608e1d78992a4" #2.45.6-alpine
 }
 
 variable "portainer_container_name" {
