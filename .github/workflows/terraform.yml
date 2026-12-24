@@ -47,6 +47,9 @@ name: 'Terraform'
 on:
   push:
     branches: [ "main" ]
+  # Pull requests to main run init and plan only; apply is limited to push to main.
+  pull_request:
+    branches: [ "main" ]
 
 permissions:
   contents: read
@@ -175,6 +178,8 @@ jobs:
   apply:
     name: 'Terraform Apply'
     needs: plan
+    # Never apply from a pull request: only a push to main changes the homelab.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: *homelab-runner
 
     defaults:

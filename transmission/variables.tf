@@ -1,7 +1,7 @@
 variable "transmission_image_name" {
   description = "The Docker image to use"
   type        = string
-  default     = "lscr.io/linuxserver/transmission@sha256:dcb8d17da64dbcdcb3662a3dbaa491d864d0f3eb6f8c0701244a25a61abf0da9" #4.1.4
+  default     = "lscr.io/linuxserver/transmission@sha256:4b6f09cc5c6664182f957b8fa2096e80e56f53cc9fde2da6ea2ea10a848fd582" #4.1.5
   
 }
 
